@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movies | Lumière Lounge</title>
+  <meta name="description" content="Explore all films now showing and coming soon at Lumière Lounge luxury cinema, New Cairo Mall.">
+  <meta property="og:title" content="Movies | Lumière Lounge">
+  <meta property="og:description" content="Browse all films at Cairo's premier luxury cinema.">
+  <link rel="icon" type="image/png" href="imgs/LL-logo.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:wght@400;600;700&family=Montserrat:wght@300;400;500;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <nav id="navbar">
+    <div class="container nav-container">
+      <a href="index.html" class="logo">Lumière</a>
+      <button class="mobile-toggle" id="mobile-toggle"><span></span><span></span><span></span></button>
+      <div class="nav-links" id="nav-links">
+        <a href="movies.html" class="active">Movies</a>
+        <a href="dining.html">Dining</a>
+        <a href="index.html" onclick="sessionStorage.setItem('goEvents','1')">Private Events</a>
+        <a href="admin.html" class="nav-signin-btn"><i class="fas fa-user" style="margin-right:6px;"></i>Dashboard</a>
+      </div>
+    </div>
+  </nav>
+
+  <header style="padding: 140px 0 60px; text-align:center;">
+    <div class="container">
+      <h1 class="section-title" style="font-size:clamp(28px,4vw,48px); margin-bottom:12px;">All Films</h1>
+      <p style="color:var(--text-muted); max-width:500px; margin:0 auto 32px;">Now showing &amp; coming soon at Lumière Lounge, New Cairo Mall.</p>
+
+      <!-- Search -->
+      <div class="search-wrap">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" id="movie-search" class="form-control search-input" placeholder="Search by title, genre or cast...">
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-bar">
+        <button class="filter-btn active" data-category="All">All</button>
+        <button class="filter-btn" data-category="Drama">Drama</button>
+        <button class="filter-btn" data-category="Comedy">Comedy</button>
+        <button class="filter-btn" data-category="Romance">Romance</button>
+        <button class="filter-btn" data-category="Sci-Fi">Sci-Fi</button>
+        <button class="filter-btn" data-category="Adventure">Adventure</button>
+        <button class="filter-btn" data-category="Thriller">Thriller</button>
+        <button class="filter-btn" data-category="Horror">Horror</button>
+        <button class="filter-btn" data-category="Action">Action</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-bottom:80px;">
+    <div class="movies-grid" id="explore-movies-list"></div>
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="detail-view" class="detail-modal" style="display:none; opacity:0;">
+    <button class="modal-close detail-close-btn" onclick="moviesApp.closeDetail()"><i class="fas fa-times"></i></button>
+    <div class="detail-banner" id="detail-banner-bg">
+      <div class="detail-overlay">
+        <div class="container detail-content">
+          <img src="" alt="Poster" class="detail-poster" id="detail-poster-img">
+          <div class="detail-info">
+            <h1 class="detail-title" id="detail-title"></h1>
+            <div class="detail-meta">
+              <span><i class="fas fa-clock"></i> <span id="detail-runtime"></span></span>
+              <span class="meta-sep">|</span>
+              <span><i class="fas fa-film"></i> <span id="detail-genre"></span></span>
+              <span class="meta-sep">|</span>
+              <span><i class="fas fa-star"></i> <span id="detail-rating"></span></span>
+            </div>
+            <p class="detail-synopsis" id="detail-synopsis"></p>
+            <div class="movie-credits">
+              <div class="credit-item" id="detail-director"></div>
+              <div class="credit-item" id="detail-writer"></div>
+              <div class="credit-item" id="detail-cast"></div>
+              <div class="credit-item" id="detail-release" style="margin-top:16px;font-weight:600;color:var(--accent-gold);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sticky-book-bar">
+      <div class="container" style="display:flex;justify-content:flex-end;gap:16px;width:100%;flex-wrap:wrap;">
+        <button class="btn-outline" onclick="moviesApp.openTrailerModal()"><i class="fas fa-play" style="margin-right:8px;"></i>Watch Trailer</button>
+        <button class="btn-primary" id="book-now-btn">Book Now <i class="fas fa-arrow-right" style="margin-left:8px;"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trailer Modal -->
+  <div id="trailer-modal" class="modal-overlay" style="display:none;" onclick="if(event.target===this)moviesApp.closeTrailerModal()">
+    <div class="trailer-modal-inner">
+      <button class="modal-close" onclick="moviesApp.closeTrailerModal()"><i class="fas fa-times"></i></button>
+      <div class="trailer-wrapper">
+        <iframe id="trailer-iframe" src="" frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/movies.js"></script>
+</body>
+</html>

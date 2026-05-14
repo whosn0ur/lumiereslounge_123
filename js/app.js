@@ -1,0 +1,311 @@
+class App {
+  constructor() {
+    this.currentView = 'home';
+    this.selectedMovieId = null;
+    this.selectedShowtime = null;
+    this.selectedSeats = [];
+    this.basePrice = 0;
+    this.init();
+  }
+
+  init() {
+    this.playIntro();
+    this.renderMovies();
+    this.initMobileMenu();
+    this.setupParallax();
+
+    const hash = window.location.hash;
+    if (hash && hash.startsWith('#book-')) {
+      const movieId = hash.replace('#book-', '');
+      setTimeout(() => this.selectMovie(movieId), 1000);
+    }
+  }
+
+  playIntro() {
+    const intro = document.getElementById('intro-animation');
+    if (intro) {
+      setTimeout(() => {
+        intro.classList.add('open');
+        setTimeout(() => { intro.style.display = 'none'; }, 2800);
+      }, 2000);
+    }
+  }
+
+  setupParallax() {
+    const heroBg = document.getElementById('hero-parallax');
+    if (!heroBg) return;
+    window.addEventListener('scroll', () => {
+      if (this.currentView === 'home') {
+        heroBg.style.transform = `translateY(${window.scrollY * 0.4}px)`;
+      }
+    });
+  }
+
+  initMobileMenu() {
+    const toggle = document.getElementById('mobile-toggle');
+    const nav = document.getElementById('nav-links');
+    if (toggle && nav) {
+      toggle.addEventListener('click', () => {
+        nav.classList.toggle('active');
+        toggle.classList.toggle('active');
+      });
+    }
+  }
+
+  navigate(viewId) {
+    const currentEl = document.getElementById(`${this.currentView}-view`);
+    if (currentEl) {
+      currentEl.style.opacity = 0;
+      setTimeout(() => {
+        currentEl.classList.remove('active');
+        const newEl = document.getElementById(`${viewId}-view`);
+        if (newEl) {
+          newEl.classList.add('active');
+          setTimeout(() => { newEl.style.opacity = 1; }, 50);
+        }
+        this.currentView = viewId;
+        window.scrollTo(0, 0);
+        document.body.style.overflow = '';
+        document.body.style.overflowX = 'hidden';
+        if (viewId === 'seats') this.renderSeats();
+        else if (viewId === 'ticket') this.triggerConfetti();
+      }, 300);
+    }
+  }
+
+  renderMovies() {
+    const movies = DataService.getMovies();
+    const nowShowingContainer = document.getElementById('now-showing-list');
+    const comingSoonContainer = document.getElementById('coming-soon-list');
+    if (!nowShowingContainer || !comingSoonContainer) return;
+
+    nowShowingContainer.innerHTML = '';
+    comingSoonContainer.innerHTML = '';
+
+    movies.forEach(movie => {
+      const card = document.createElement('div');
+      card.className = 'movie-card';
+      card.onclick = () => this.selectMovie(movie.id);
+      card.innerHTML = `
+        <img src="${movie.posterUrl}" class="movie-poster" alt="${movie.title} poster">
+        <div class="movie-info">
+          <span class="movie-genre" style="color: ${movie.accentColor}">${movie.genre}</span>
+          <h3 class="movie-card-title">${movie.title}</h3>
+          <div class="movie-meta">
+            <span>${movie.runtime}</span>
+            <span>${movie.rating}</span>
+          </div>
+          <div class="movie-card-btn">
+            <button class="btn-gold" style="width:100%">${movie.status === 'now-showing' ? 'Book Now' : 'View Details'}</button>
+          </div>
+        </div>
+      `;
+      if (movie.status === 'now-showing') nowShowingContainer.appendChild(card);
+      else comingSoonContainer.appendChild(card);
+    });
+  }
+
+  selectMovie(id) {
+    this.selectedMovieId = id;
+    this.selectedShowtime = null;
+    this.selectedSeats = [];
+    const movie = DataService.getMovieById(id);
+
+    document.getElementById('detail-banner-bg').style.backgroundImage = `url("${movie.coverUrl}")`;
+    document.getElementById('detail-poster-img').src = movie.posterUrl;
+    document.getElementById('detail-poster-img').alt = movie.title + ' poster';
+    document.getElementById('detail-title').innerText = movie.title;
+    document.getElementById('detail-runtime').innerText = movie.runtime;
+    document.getElementById('detail-genre').innerText = movie.genre;
+    document.getElementById('detail-rating').innerText = movie.rating;
+    document.getElementById('detail-synopsis').innerText = movie.synopsis;
+    document.getElementById('detail-director').innerHTML = `<strong>Director:</strong> ${movie.director}`;
+    document.getElementById('detail-writer').innerHTML = `<strong>Writer:</strong> ${movie.writer}`;
+    document.getElementById('detail-cast').innerHTML = `<strong>Stars:</strong> ${movie.cast.join(', ')}`;
+
+    const releaseEl = document.getElementById('detail-release');
+    const bookBar = document.querySelector('.sticky-book-bar');
+
+    if (movie.status === 'coming-soon' && movie.releaseDate) {
+      releaseEl.innerHTML = `<strong>Release Date:</strong> ${movie.releaseDate}`;
+      releaseEl.style.display = 'block';
+      bookBar.style.display = 'none';
+    } else {
+      releaseEl.style.display = 'none';
+      bookBar.style.display = 'flex';
+    }
+
+    // Store trailer for later use
+    this._currentTrailerUrl = movie.trailerUrl || null;
+
+    this.navigate('detail');
+  }
+
+  openTrailerModal() {
+    if (!this._currentTrailerUrl) {
+      alert('Trailer not available yet.');
+      return;
+    }
+    const modal = document.getElementById('trailer-modal');
+    const iframe = document.getElementById('trailer-iframe');
+    iframe.src = this._currentTrailerUrl + '?autoplay=1&rel=0';
+    modal.style.display = 'flex';
+    setTimeout(() => modal.classList.add('active'), 10);
+  }
+
+  closeTrailerModal() {
+    const modal = document.getElementById('trailer-modal');
+    const iframe = document.getElementById('trailer-iframe');
+    modal.classList.remove('active');
+    setTimeout(() => {
+      modal.style.display = 'none';
+      iframe.src = '';
+    }, 400);
+  }
+
+  // Showtime selection before seats
+  showShowtimePicker() {
+    const movie = DataService.getMovieById(this.selectedMovieId);
+    const showtimes = DataService.getShowtimes();
+    const modal = document.getElementById('showtime-modal');
+    document.getElementById('showtime-movie-title').innerText = movie.title;
+
+    const grid = document.getElementById('showtime-grid');
+    grid.innerHTML = '';
+    showtimes.forEach(time => {
+      const btn = document.createElement('button');
+      btn.className = 'showtime-btn';
+      btn.innerText = time;
+      btn.onclick = () => {
+        this.selectedShowtime = time;
+        this.closeShowtimeModal();
+        this.navigate('seats');
+      };
+      grid.appendChild(btn);
+    });
+
+    modal.style.display = 'flex';
+    setTimeout(() => modal.classList.add('active'), 10);
+  }
+
+  closeShowtimeModal() {
+    const modal = document.getElementById('showtime-modal');
+    modal.classList.remove('active');
+    setTimeout(() => modal.style.display = 'none', 400);
+  }
+
+  renderSeats() {
+    if (!this.selectedShowtime) {
+      // fallback — shouldn't happen normally
+      this.selectedShowtime = DataService.getShowtimes()[0];
+    }
+    const movie = DataService.getMovieById(this.selectedMovieId);
+    document.getElementById('summary-movie-title').innerText = movie.title;
+    document.getElementById('summary-showtime').innerText = this.selectedShowtime;
+
+    const seats = DataService.getSeatsForMovieShowtime(this.selectedMovieId, this.selectedShowtime);
+    const seatGrid = document.getElementById('seat-grid');
+    seatGrid.innerHTML = '';
+
+    seats.forEach(seat => {
+      const seatEl = document.createElement('div');
+      seatEl.className = `seat ${seat.status} ${seat.type}`;
+      if (this.selectedSeats.find(s => s.id === seat.id)) seatEl.classList.add('selected');
+      seatEl.dataset.seat = seat.id;
+      seatEl.title = `${seat.id} — ${seat.type === 'premium' ? 'Premium' : 'Standard'} $${seat.price}`;
+
+      if (seat.col === 5) seatEl.style.marginLeft = '20px';
+      if (seat.col === 9) seatEl.style.marginLeft = '20px';
+
+      seatEl.onclick = () => {
+        if (seat.status === 'taken') return;
+        this.toggleSeat(seat, seatEl);
+      };
+      seatGrid.appendChild(seatEl);
+    });
+
+    this.updateSummary();
+  }
+
+  toggleSeat(seat, element) {
+    const idx = this.selectedSeats.findIndex(s => s.id === seat.id);
+    if (idx > -1) {
+      this.selectedSeats.splice(idx, 1);
+      element.classList.remove('selected');
+    } else {
+      this.selectedSeats.push(seat);
+      element.classList.add('selected');
+      element.animate([
+        { transform: 'scale(1.1)', boxShadow: '0 0 15px rgba(201,146,42,0.6)' },
+        { transform: 'scale(1.3)', boxShadow: '0 0 25px rgba(201,146,42,1)' },
+        { transform: 'scale(1.1)', boxShadow: '0 0 15px rgba(201,146,42,0.6)' }
+      ], { duration: 300, easing: 'ease-out' });
+    }
+    this.updateSummary();
+  }
+
+  updateSummary() {
+    const count = this.selectedSeats.length;
+    const ticketsPrice = this.selectedSeats.reduce((sum, s) => sum + s.price, 0);
+    const serviceFee = count > 0 ? 5 : 0;
+    const total = ticketsPrice + serviceFee;
+
+    document.getElementById('summary-count').innerText = count;
+    document.getElementById('summary-tickets-price').innerText = ticketsPrice.toFixed(2);
+    document.getElementById('summary-service-fee').innerText = count > 0 ? '5.00' : '0.00';
+    document.getElementById('summary-total-price').innerText = total.toFixed(2);
+    document.getElementById('checkout-total-price').innerText = total.toFixed(2);
+
+    const proceedBtn = document.getElementById('proceed-checkout-btn');
+    proceedBtn.disabled = count === 0;
+  }
+
+  processBooking(e) {
+    e.preventDefault();
+    const movie = DataService.getMovieById(this.selectedMovieId);
+    const bookingRef = 'LL-' + Math.floor(Math.random() * 90000 + 10000);
+
+    DataService.addBooking({
+      ref: bookingRef,
+      movieId: movie.id,
+      movieTitle: movie.title,
+      showtime: this.selectedShowtime,
+      seats: this.selectedSeats.map(s => s.id),
+      total: document.getElementById('checkout-total-price').innerText
+    });
+
+    // Mark seats as taken
+    const allSeats = DataService.getSeatsForMovieShowtime(this.selectedMovieId, this.selectedShowtime);
+    this.selectedSeats.forEach(sel => {
+      const target = allSeats.find(s => s.id === sel.id);
+      if (target) target.status = 'taken';
+    });
+    DataService.saveSeatsForMovieShowtime(this.selectedMovieId, this.selectedShowtime, allSeats);
+
+    // Populate ticket
+    document.getElementById('ticket-movie-title').innerText = movie.title;
+    document.getElementById('ticket-showtime').innerText = this.selectedShowtime;
+    document.getElementById('ticket-date').innerText = new Date().toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+    document.getElementById('ticket-seats').innerText = this.selectedSeats.map(s => s.id).join(', ');
+    document.getElementById('ticket-ref').innerText = bookingRef;
+
+    this.navigate('ticket');
+  }
+
+  triggerConfetti() {
+    const container = document.getElementById('confetti-container');
+    container.innerHTML = '';
+    const colors = ['#c9922a', '#f0b942', '#ffffff'];
+    for (let i = 0; i < 120; i++) {
+      const conf = document.createElement('div');
+      conf.style.cssText = `position:absolute;width:${Math.random()*8+4}px;height:${Math.random()*4+2}px;background:${colors[Math.floor(Math.random()*colors.length)]};top:-10px;left:${Math.random()*100}vw;opacity:${Math.random()};transform:rotate(${Math.random()*360}deg);border-radius:2px;`;
+      container.appendChild(conf);
+      conf.animate([
+        { transform: `translate3d(0,0,0) rotate(0deg)`, opacity: 1 },
+        { transform: `translate3d(${Math.random()*200-100}px,100vh,0) rotate(${Math.random()*720}deg)`, opacity: 0 }
+      ], { duration: Math.random()*2000+3000, easing: 'cubic-bezier(.37,0,.63,1)', fill: 'forwards' });
+    }
+  }
+}
+
+const app = new App();
